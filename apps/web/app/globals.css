@@ -1,0 +1,67 @@
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #2d3748;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --amber: #d29922;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--blue); text-decoration: none; }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+.btn {
+  display: inline-block;
+  background: var(--green);
+  color: #0d1117;
+  font-weight: 700;
+  padding: 12px 28px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+}
+.btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.stat .v { font-size: 26px; font-weight: 800; }
+.stat .l { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+
+nav.app {
+  display: flex; gap: 20px; align-items: center;
+  padding: 14px 24px; border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+nav.app .logo { font-weight: 800; font-size: 17px; margin-right: 16px; }
+nav.app a { color: var(--muted); font-size: 14px; }
+nav.app a.active, nav.app a:hover { color: var(--text); }
+
+.badge-green { color: var(--green); background: rgba(63,185,80,.12); padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+code.inline { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+pre.block {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6;
+}

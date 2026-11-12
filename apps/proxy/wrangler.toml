@@ -1,0 +1,29 @@
+name = "tokenwise-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# KV: project config + API key lookups (cached), L1 response cache
+# IDs are filled by `wrangler kv namespace create CONFIG_KV` / `... CACHE_KV`.
+# CONFIG_KV's id must also be set as CF_KV_NAMESPACE_ID in the web app env
+# (the dashboard writes project config here via the CF REST API). See docs/cloudflare-setup.md.
+[[kv_namespaces]]
+binding = "CONFIG_KV"
+id = "REPLACE_WITH_CONFIG_KV_ID"
+
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "REPLACE_WITH_CACHE_KV_ID"
+
+[vars]
+# Where ledger events are POSTed (the web app's ingest route)
+# Local dev overrides this in apps/proxy/.dev.vars (see `npm run demo:setup`).
+INGEST_URL = "https://YOUR-WEB-APP.example.com/api/ingest"
+
+# Secrets (set via `wrangler secret put`):
+# INGEST_SECRET  — shared secret for the ingest endpoint
+# KEY_ENCRYPTION_SECRET — decrypts BYOK provider keys from config
+#
+# Optional vars (see .env.example at the repo root):
+# OPENAI_BASE_URL / ANTHROPIC_BASE_URL — override upstreams (mock upstream, gateways)
+# OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_EXPORTER_OTLP_TRACES_ENDPOINT /
+# OTEL_EXPORTER_OTLP_HEADERS / OTEL_SERVICE_NAME — OTLP trace export

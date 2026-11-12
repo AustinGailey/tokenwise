@@ -1,0 +1,25 @@
+{
+  "name": "tokenwise",
+  "version": "0.1.0",
+  "description": "LLM cost gateway: prompt and response caching with a per-request savings ledger and OpenTelemetry traces.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:proxy": "npm run dev -w apps/proxy",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "demo:setup": "node scripts/demo-setup.mjs",
+    "demo:upstream": "node scripts/mock-upstream.mjs",
+    "demo": "node scripts/demo.mjs",
+    "demo:all": "node scripts/demo-all.mjs"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "private": true,
+  "license": "MIT"
+}
