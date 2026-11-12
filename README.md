@@ -1,6 +1,14 @@
 # Tokenwise
 
-An LLM cost gateway. Point an OpenAI or Anthropic client at it instead of the provider, and it:
+An LLM cost gateway.
+
+![The Tokenwise dashboard in demo mode: spend and savings for the last 14 days, by day and by model](docs/hero.png)
+
+*The dashboard (`npm run dev:web`) running locally with no accounts. It is in demo mode: every figure on it is invented sample data, as the label in its top right corner says. For numbers the code produced, see the [local demo run](docs/demo-output.png) and [`NUMBERS.md`](NUMBERS.md).*
+
+## What it does
+
+Point an OpenAI or Anthropic client at it instead of the provider, and it:
 
 - turns on Anthropic prompt caching for you by adding `cache_control` breakpoints to stable prefixes
 - serves exact duplicate requests from a response cache without calling the provider
@@ -10,48 +18,6 @@ An LLM cost gateway. Point an OpenAI or Anthropic client at it instead of the pr
 It runs as a Cloudflare Worker and fails open: if the gateway itself breaks, the request is forwarded untouched.
 
 This is an MVP. It has been exercised by its test suite and by the local demo below, not by production traffic. [`NUMBERS.md`](NUMBERS.md) lists every figure this repo can back up and how each was measured.
-
-## Quick start
-
-Runs entirely on your machine against a mock upstream. No accounts, no API keys. Needs Node 22.6 or newer.
-
-```bash
-git clone https://github.com/AustinGailey/tokenwise.git && cd tokenwise
-npm install
-npm test
-npm run demo:all
-```
-
-`demo:all` starts a mock OpenAI/Anthropic server, starts the proxy in the local Workers runtime (`wrangler dev`), sends nine requests through it, and prints the ledger and a trace span:
-
-```
-request                                                 model              input  cached  write  output  paid       would_have_paid  saved      levers
-anthropic, long system prompt (first call: cache write) claude-sonnet-4-6      6       0   1514      40  $0.006295  $0.005160        $0.000000  prompt_cache_write
-anthropic, same system prompt (cache read)              claude-sonnet-4-6      7    1514      0      40  $0.001075  $0.005163        $0.004088  prompt_cache_read
-openai, temperature 0 (L1 miss)                         gpt-4o-mini            7       0      0      40  $0.000025  $0.000025        $0.000000  -
-openai, identical request (L1 hit, no upstream call)    gpt-4o-mini            7       0      0      40  $0.000000  $0.000025        $0.000025  l1_cache_hit
-...
-```
-
-To watch it live, run the pieces in three terminals instead:
-
-```bash
-npm run demo:setup      # once: writes apps/proxy/.dev.vars, resets and seeds the local KV
-npm run demo:upstream   # terminal 1: mock providers + ledger sink + OTLP sink, logs every event and span
-npm run dev:proxy       # terminal 2: the proxy on http://127.0.0.1:8787
-npm run demo            # terminal 3: send the requests
-```
-
-Or send your own:
-
-```bash
-DEMO_KEY=twk_local_demo   # the local-only key that demo:setup seeds
-curl -si http://127.0.0.1:8787/v1/chat/completions -H "authorization: Bearer $DEMO_KEY" -H "content-type: application/json" -d '{"model":"gpt-4o-mini","temperature":0,"messages":[{"role":"user","content":"hello"}]}'
-```
-
-Send it twice. The second response carries `x-tokenwise-cache: hit` and the mock upstream logs no provider call.
-
-The dashboard runs separately with `npm run dev:web` (http://localhost:3000). Without Supabase configured it is in demo mode and shows invented sample data, labelled as such.
 
 ## Architecture
 
@@ -108,6 +74,50 @@ Design rules the code holds to:
 - **Streams are not altered.** SSE frames are forwarded as they arrive and usage is read on the way through. For OpenAI the proxy asks for the usage frame and strips it again if the client had not asked for it.
 
 There is no model routing in this codebase. Savings are only ever claimed against the same model the client asked for.
+
+## Quick start
+
+Runs entirely on your machine against a mock upstream. No accounts, no API keys. Needs Node 22.6 or newer.
+
+```bash
+git clone https://github.com/AustinGailey/tokenwise.git && cd tokenwise
+npm install
+npm test
+npm run demo:all
+```
+
+`demo:all` starts a mock OpenAI/Anthropic server, starts the proxy in the local Workers runtime (`wrangler dev`), sends nine requests through it, and prints the ledger and a trace span:
+
+```
+request                                                 model              input  cached  write  output  paid       would_have_paid  saved      levers
+anthropic, long system prompt (first call: cache write) claude-sonnet-4-6      6       0   1514      40  $0.006295  $0.005160        $0.000000  prompt_cache_write
+anthropic, same system prompt (cache read)              claude-sonnet-4-6      7    1514      0      40  $0.001075  $0.005163        $0.004088  prompt_cache_read
+openai, temperature 0 (L1 miss)                         gpt-4o-mini            7       0      0      40  $0.000025  $0.000025        $0.000000  -
+openai, identical request (L1 hit, no upstream call)    gpt-4o-mini            7       0      0      40  $0.000000  $0.000025        $0.000025  l1_cache_hit
+...
+```
+
+The full output of one run, as an image: [docs/demo-output.png](docs/demo-output.png).
+
+To watch it live, run the pieces in three terminals instead:
+
+```bash
+npm run demo:setup      # once: writes apps/proxy/.dev.vars, resets and seeds the local KV
+npm run demo:upstream   # terminal 1: mock providers + ledger sink + OTLP sink, logs every event and span
+npm run dev:proxy       # terminal 2: the proxy on http://127.0.0.1:8787
+npm run demo            # terminal 3: send the requests
+```
+
+Or send your own:
+
+```bash
+DEMO_KEY=twk_local_demo   # the local-only key that demo:setup seeds
+curl -si http://127.0.0.1:8787/v1/chat/completions -H "authorization: Bearer $DEMO_KEY" -H "content-type: application/json" -d '{"model":"gpt-4o-mini","temperature":0,"messages":[{"role":"user","content":"hello"}]}'
+```
+
+Send it twice. The second response carries `x-tokenwise-cache: hit` and the mock upstream logs no provider call.
+
+The dashboard runs separately with `npm run dev:web` (http://localhost:3000). Without Supabase configured it is in demo mode and shows invented sample data, labelled as such.
 
 ## How savings are computed
 
@@ -235,13 +245,46 @@ npm run typecheck   # all three workspaces
 npm run build       # Next.js production build of the dashboard
 ```
 
-## Not built yet
+## What is measured
+
+[`NUMBERS.md`](NUMBERS.md) lists every figure this repo can back up, where it comes from and how to reproduce it. Anything not listed there has not been measured.
+
+**There is no production data in this repository.** No savings ledger from real traffic exists in it. The figures are of three kinds:
+
+| Figure | How it was produced |
+| --- | --- |
+| **Cost math**, such as the $0.0243 saved in the worked example | Arithmetic on fixed inputs, asserted in the unit tests (`npm test -w packages/shared`). |
+| **End-to-end accounting** in the proxy tests | The Worker's fetch handler run in Node with in-memory KV and a stubbed provider returning fixed usage (`npm test -w apps/proxy`). 18 tests in total, 9 and 9, all passing on Node 23.11 on 2026-11-12. |
+| **Demo run totals**: $0.018345 paid, $0.033284 would have paid, $0.014939 net saved (44.9%), 8 provider calls for 9 requests | `npm run demo:all` on 2026-11-12: nine synthetic requests through the real proxy code in the local Workers runtime, against the bundled mock upstream. The mock counts tokens as characters divided by four and imitates provider caching. [docs/demo-output.png](docs/demo-output.png) is the output of one such run. |
+
+The dashboard picture at the top shows invented sample data and measures nothing.
+
+## Limits
+
+- **Not exercised by production traffic.** It has been run by its test suite and the local demo only.
+- **Savings totals need care.** `saved` is floored at zero per request, and the dollar figures are only as good as a hand-entered pricing table. See [How savings are computed](#how-savings-are-computed).
+- **`POST /v1/responses` is forwarded but not accounted.** Its usage shape is not parsed yet, so its ledger rows are not reliable.
+- **No model routing.** Savings are only ever claimed against the same model the client asked for.
+- **The Honeycomb steps have not been run against a Honeycomb account.**
+
+Not built yet:
 
 - Budgets and alerts
 - Daily rollup job (`daily_rollups` exists in the schema; nothing populates it)
 - Replay queue for ledger events that fail to ingest
 - Usage accounting for the OpenAI Responses API shape
 - Model routing
+
+## Part of a set
+
+I build internal AI platforms. The other pieces:
+
+- [mcp-gateway](https://github.com/AustinGailey/mcp-gateway): single sign-on, role-based tool access and an audit log for MCP servers
+- [tokenwise](https://github.com/AustinGailey/tokenwise): LLM cost gateway with caching and a savings ledger
+- [runway](https://github.com/AustinGailey/runway): planner that runs coding agents under a token budget
+- [take-one-pipeline](https://github.com/AustinGailey/take-one-pipeline): multi-agent pipeline with independent QA gates
+- [lodestar](https://github.com/AustinGailey/lodestar): reliability layer for agent-built software
+- [claude-cost-engineering](https://github.com/AustinGailey/claude-cost-engineering): prompt caching as a team default
 
 ## License
 
